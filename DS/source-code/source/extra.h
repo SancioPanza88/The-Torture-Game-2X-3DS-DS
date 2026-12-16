@@ -14,7 +14,7 @@ enum{F_FACE=T_COUNT,F_HEAD,F_BODY,F_HAIR,F_SKIN,F_CLOTHES,F_POSE,F_ROOM,F_XMAS,F
 enum{DK_BLOOD=0,DK_ACID=5,DK_TEAR=6};                                                                             // 1-4: brain matter
 // ---- options and state ----------------------------------------------------
 #define NFAV 10
-struct Opt{u8 it,mute,zoom,bleed,voice,resist,head,hair,skin,clothes,pose,room,face,body,gore,xmas,bub,fav[NFAV],nfav,mic,live,won[2];u16 rec;};extern Opt opt;   // saved on SD; fav: tool number + 1
+struct Opt{u8 it,mute,zoom,bleed,voice,resist,head,hair,skin,clothes,pose,room,face,body,gore,xmas,bub,fav[NFAV],nfav,mic,live:1,nocrow:1,won[2];u16 rec;};extern Opt opt;   // saved on SD; fav: tool number + 1
 int favNext(int t,int d);bool favToggle(int t);bool isFav(int t);extern u8 recent[8];void recentAdd(int t);
 struct Stats{u32 victims,kills,shots,cuts,torn,booms,revived,secs;};extern Stats stats;
 extern float xBlood,xAir,xShake,xFlash,xStun;extern bool xVitalGone;extern bool xTapUsed;extern int xLetter;

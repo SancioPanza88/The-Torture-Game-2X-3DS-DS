@@ -38,7 +38,7 @@ Scenes saved with an older version cannot be loaded. Options are kept.
 - *Wheel of fortune:* picks a random tool.
 - *Swap victims:* two DSi exchange their victims, wounds included.
 
-**Also:** undo, replay of the death, slow motion, favourite tools, album of the victims, saved scene, photos, speech bubbles, Christmas mode, three levels of gore, living pieces that crawl back, and a microphone option to scare the victim.
+**Also:** undo, replay of the death, slow motion, favourite tools, album of the victims, saved scene, photos, speech bubbles, Christmas mode, three levels of gore, living pieces that crawl back, and a microphone option to scare the victim. Crows, bubbles, bleeding and living pieces can be turned off in the options.
 
 ## How to play
 

@@ -98,7 +98,7 @@ bool sceneIO(const char*path,bool sv){
 	FILE*f=fopen(path,sv?"wb":"rb");if(!f)return false;static u8 xb[15000];int xn=0;if(sv){paintFlush(cpuGetTiming(),0x7fffffff);xn=xState(xb,sizeof xb,true);}
 	u32 hd[8]={0x33534754,(u32)sizeof P,(u32)sizeof K,(u32)sizeof D,(u32)sizeof B,(u32)sizeof BD,(u32)sizeof PK,(u32)xn},h2[8];memcpy(h2,hd,sizeof hd);Opt o=opt;float g[8]={health,lowest,bpm,stressv,timeNow,(float)alive,(float)arteries,(float)wrists};
 	bool ok=blk(f,h2,sizeof h2,sv);if(!sv&&ok)ok=!memcmp(h2,hd,28)&&h2[7]>0&&h2[7]<=sizeof xb;if(!ok){fclose(f);return false;}ok=blk(f,&o,sizeof o,sv)&&blk(f,g,sizeof g,sv);if(!ok){fclose(f);return false;}
-	if(!sv){Opt n=opt;opt=o;opt.it=n.it;opt.mute=n.mute;opt.voice=n.voice;opt.zoom=n.zoom;toolCancel();toolsReset();worldReset(false);paintClear();xn=h2[7];}
+	if(!sv){Opt n=opt;opt=o;opt.it=n.it;opt.mute=n.mute;opt.voice=n.voice;opt.zoom=n.zoom;opt.nocrow=n.nocrow;toolCancel();toolsReset();worldReset(false);paintClear();xn=h2[7];}
 	ok&=blk(f,P,sizeof P,sv)&&blk(f,K,sizeof K,sv)&&blk(f,SP,sizeof SP,sv)&&blk(f,D,sizeof D,sv)&&blk(f,B,sizeof B,sv)&&blk(f,BD,sizeof BD,sv)&&blk(f,PK,sizeof PK,sv)&&blk(f,xb,xn,sv);
 	for(int l=0;l<3;l++)ok&=blk(f,LAY[l],sizeof LAY[l],sv);static u16 ln[2048];for(int i=0;i<24;i++){if(sv)memcpy(ln,CANVAS+i*2048,4096);ok&=blk(f,ln,4096,sv);if(!sv){DC_FlushRange(ln,4096);dmaCopyWords(3,ln,CANVAS+i*2048,4096);}}
 	if(!sv){health=g[0];lowest=g[1];bpm=g[2];stressv=g[3];timeNow=g[4];alive=g[5]>0;arteries=(int)g[6];wrists=(u8)g[7];nPieces=nLinks=nDrops=0;for(int i=0;i<MAXP;i++)if(P[i].used){nPieces++;setShape(i,false);}for(int i=0;i<MAXK;i++)if(K[i].used)nLinks++;for(int i=0;i<MAXD;i++)if(D[i].used)nDrops++;PK[MAXK-1].on=0;xState(xb,xn,false);ordDirty=true;

@@ -129,7 +129,7 @@ static void dogDraw(const Dog&d){float r=d.st==DS_RUN||d.st==DS_CARRY||d.st==DS_
 static void dogsDraw(){for(int k=0;k<ND;k++)if(DG[k].st){const Dog&d=DG[k];if(d.st==DS_CARRY){F2 m=mouthOf(d);for(int j=0;j<d.nc;j++)limbF(d.c[j].limb,m+d.c[j].d,d.c[j].a,1,1,0xffffff);}dogDraw(d);}}
 // ---- crows ----------------------------------------------------------------------------------------------------------------
 struct Crow{u8 st;s8 pc;F2 p,v,l;float f,ph,t;};static Crow CW[3];static float deadFor;
-static void crowsStep(float dt){if(alive){deadFor=0;for(auto&c:CW)if(c.st&&c.st!=3){c.st=3;c.t=0;}}else deadFor+=dt;
+static void crowsStep(float dt){if(alive||opt.nocrow){deadFor=0;for(auto&c:CW)if(c.st&&c.st!=3){c.st=3;c.t=0;}}else deadFor+=dt;
 	if(!alive&&deadFor>6)for(int k=0;k<ND;k++){Crow&c=CW[k];if(!c.st&&ch(dt*.35f)){int t=-1;if(ch(.6f))t=headPiece(hp({0,.1f}));if(t<0)t=target(false);if(t<0)break;c={};c.st=1;c.pc=t;c.f=ch(.5f)?1:-1;c.p={-c.f*(X_W+.3f),xr(.4f,X_CE-.1f)};c.l=pRnd(t);if(pLimb(t)==L_HEAD)c.l=hp(EYE[k&1]);sndF(SND_Caw,.8f,.08f,c.p.x);}}
 	for(int k=0;k<ND;k++){Crow&c=CW[k];if(!c.st)continue;if(c.st!=3&&(xFlash>.03f||!pUsed(c.pc))){c.st=3;c.t=0;sndF(SND_Caw,.9f,.1f,c.p.x);}
 		if(c.st==1){F2 w=l2w(c.pc,c.l)+F2{-c.f*.14f,.10f},d=w-c.p;float l=fl(d);c.ph+=dt*22;c.f=d.x>0?1:-1;F2 u=(CLAMP(l*2.6f,.5f,1.6f))*fnrm(d);c.v=c.v+CLAMP(dt*4,0,1)*(u-c.v);c.p=c.p+dt*c.v;if(l<.06f){c.st=2;c.t=xr(.5f,1.2f);}}
