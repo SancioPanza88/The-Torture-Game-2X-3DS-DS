@@ -35,6 +35,7 @@ def save_rgb565(im,fn):
     v=(r<<11|g<<5|b); morton(v[...,None].view(np.uint8).reshape(H,Wd,2)).tofile(OUT+fn)
 def full(v):
     """sprite image re-expanded to its full rect"""
+    if 'im' in v: return v['im']
     im=Image.open(v['file']).convert('RGBA'); w,h=int(round(v['w'])),int(round(v['h']))
     f=Image.new('RGBA',(w,h)); f.paste(im,(int(round(v['ox'])),h-int(round(v['oy']))-im.size[1])); return f
 def rez(im,w,h):
@@ -70,7 +71,8 @@ def emit(s): H.append(s)
 
 # ---------- limbs ----------------------------------------------------------
 AF='level1'
-BODY=256; BPPU=187.5
+BODY=256; BPPU=187.5; HTS=1.5   # the head is stored 1.5x finer: it can carry a photo and be drawn bigger
+lppu=lambda l:BPPU*(HTS if l['name']=='Head' else 1)
 limbs=[]
 for k,o in O.items():
     if o['script']=='Victims.Limb':
@@ -100,7 +102,7 @@ rects={}
 for i,l in enumerate(limbs):
     x0=min(x for s,x,y in l['layers']); y0=min(y for s,x,y in l['layers'])
     x1=max(x+s['w']/s['ppu'] for s,x,y in l['layers']); y1=max(y+s['h']/s['ppu'] for s,x,y in l['layers'])
-    l['box']=(x0,y0,x1,y1); rects[i]=(ceil((x1-x0)*BPPU)+1,ceil((y1-y0)*BPPU)+1)
+    l['box']=(x0,y0,x1,y1); rects[i]=(ceil((x1-x0)*lppu(l))+1,ceil((y1-y0)*lppu(l))+1)
 pos=pack(rects,BODY,BODY,3)
 SS=4
 for li,layer in enumerate(('skin','muscle','bone')):
@@ -108,8 +110,8 @@ for li,layer in enumerate(('skin','muscle','bone')):
     for i,l in enumerate(limbs):
         sp,x0,y0=l['layers'][li]; w,h=rects[i]; bx0,by0,_,_=l['box']
         # paste at high-res aligned grid (375*2 ppu = SS*BPPU) then downsample
-        big=Image.new('RGBA',(w*SS,h*SS)); im=full(sp).resize((int(sp['w']*2),int(sp['h']*2)),Image.BICUBIC)
-        px=round((x0-bx0)*BPPU*SS); py=round((y0-by0)*BPPU*SS); big.paste(im,(px,h*SS-py-im.size[1]))
+        big=Image.new('RGBA',(w*SS,h*SS)); q=lppu(l)*SS; im=full(sp).resize((round(sp['w']*q/sp['ppu']),round(sp['h']*q/sp['ppu'])),Image.BICUBIC)
+        px=round((x0-bx0)*q); py=round((y0-by0)*q); big.paste(im,(px,h*SS-py-im.size[1]))
         sm=rez(big,w,h); X,Y=pos[i]; at.paste(sm,(X,Y))
     at.save(W+f'at_{layer}.png'); save_rgba8(at,f'body_{layer}.bin')
 def hull(pts,n=8):
@@ -127,6 +129,24 @@ def hull(pts,n=8):
     return h
 def area(h): return abs(sum(h[i-1][0]*h[i][1]-h[i][0]*h[i-1][1] for i in range(len(h))))/2
 f=lambda v:f'{v:.5f}f'
+# where a photo goes: head silhouette without the ears, soft edge. Row 0 = bottom
+from scipy import ndimage as NDI
+HI=[i for i,l in enumerate(limbs) if l['name']=='Head'][0]
+def face_mask(w,h,pp,l):
+    sp,x0,y0=l['layers'][0]; bx0,by0=l['box'][:2]; SW,SH=sp['w'],sp['h']; hi=np.array(full(sp).resize((int(SW*4),int(SH*4)),Image.BICUBIC))[...,3]>128
+    X=(np.arange(hi.shape[1])+.5)/4; hi=hi&((X>6.2)&(X<69.5))[None]; hi=NDI.binary_opening(hi,iterations=10); d=NDI.distance_transform_edt(np.pad(hi,2))[2:-2,2:-2]/4
+    m=np.clip((d-.5)/3.4,0,1); yy,xx=np.mgrid[0:h,0:w]; sx=((xx+.5)/pp+bx0-x0)*sp['ppu']; sy=SH-((yy+.5)/pp+by0-y0)*sp['ppu']
+    ix=np.clip((sx*4).astype(int),0,m.shape[1]-1); iy=np.clip((sy*4).astype(int),0,m.shape[0]-1); ok=(sx>=0)&(sx<SW)&(sy>=0)&(sy<SH)
+    return np.where(ok,m[iy,ix],0),((x0-bx0)*pp,(y0-by0)*pp,SW/sp['ppu']*pp,SH/sp['ppu']*pp),hi
+fm,fr_,fhi=face_mask(*rects[HI],lppu(limbs[HI]),limbs[HI])
+emit('#define HEAD_TS %s\n#define FACE_X0 %s\n#define FACE_Y0 %s\n#define FACE_W %s\n#define FACE_H %s'%tuple(f(v) for v in (HTS,)+fr_))
+emit('static const u8 FACEM[%d]={\n%s\n};'%(fm.size,','.join(map(str,np.round(fm*255).astype(int).ravel().tolist()))))
+ol=[]
+for k in range(40):
+    a=2*math.pi*k/40; cx,cy=fhi.shape[1]*.5,fhi.shape[0]*.5; t=0
+    while 0<=cy-t*math.sin(a)<fhi.shape[0] and 0<=cx+t*math.cos(a)<fhi.shape[1] and fhi[int(cy-t*math.sin(a)),int(cx+t*math.cos(a))]: t+=1
+    ol.append(((cx+t*math.cos(a))/fhi.shape[1],(cy-t*math.sin(a))/fhi.shape[0]))
+emit('static const V2f FACEO[40]={\n%s\n};'%','.join('{%s,%s}'%(f(a),f(b)) for a,b in ol))
 emit('#define NLIMB %d\n#define BODY_TEX %d\n#define BODY_PPU %s'%(len(limbs),BODY,f(BPPU)))
 emit('static const LimbDef LIMBS[NLIMB]={')
 for i,l in enumerate(limbs):
@@ -157,7 +177,7 @@ emit('#define NBREAK %d\nstatic const BreakDef BREAKS[NBREAK]={'%len(bp))
 for i,o,pts,dur,rr in bp: emit(' {%d,%d,%d,{%s},%s},'%(i,o,len(pts),','.join('{%s,%s,%s}'%(f(a),f(b),f(max(r))) for (a,b),r in zip(pts,rr)),f(dur)))
 emit('};')
 names=[l['name'] for l in limbs]
-for n in ('Head','Neck','Chest','Waist','Abdomen','ForearmL','ForearmR','BicepL','BicepR','HandL','HandR'): emit('#define L_%s %d'%(n.upper(),names.index(n)))
+for n in ('Head','Neck','Chest','Waist','Abdomen','ForearmL','ForearmR','BicepL','BicepR','HandL','HandR','ThighL','ThighR','CalfL','CalfR','FootL','FootR'): emit('#define L_%s %d'%(n.upper(),names.index(n)))
 
 # ---------- sprites --------------------------------------------------------
 SPR=[]  # (cname, atlas, x,y,w,h, worldw, worldh, pivotx, pivoty)
@@ -173,7 +193,17 @@ def atlas_color(lst,Wd,Hh,ppu,fn,atlasid):
 def one(n,i=0): return byname[n][i]
 tools=['Hand','Pistol','Shotgun','AK47','Razor','Knife','Scalpel','ChainsawBody','ChainsawBar','Sword','Spike','StapleGun','StapleGunHandle','SyringeBody','SyringePlunger','PaintBrushSmall','PaintBrush','PaintRoller','Sponge','SprayCan','Nail01','Nail02','Nail03','ShellCasingsPistol','ShellCasingsAK47','ShellCasingsShotgun','Staple','BrainMatter01','BrainMatter02','BrainMatter03','BrainMatter04','RopeStart','RopeMiddle','RopeEnd','HealthBarHeart','ChainsawChain']
 sc={'HealthBarHeart':.28,'SprayCan':.6,'Hand':.7,'RopeMiddle':1,'RopeStart':1,'RopeEnd':1,'Nail01':1,'Nail02':1,'Nail03':1,'Staple':1}
-atlas_color([(n,one(n),sc.get(n,.74) if n!='HealthBarHeart' else .28) for n in tools],512,256,250,'tools',0)
+sys.path.insert(0,'/home/claude/port/tools')
+import newart
+NA=newart.sprites()
+import art3d
+RE,A3,I3=art3d.load()
+for n_ in RE: RE[n_]['name']=n_; NA[n_]=RE[n_]
+atlas_color([(n,one(n),sc.get(n,.74) if n!='HealthBarHeart' else .28) for n in tools]+[(n,v,1 if n in('Bolt','Acid','Grenade','Flame','Needle') else .85) for n,v in NA.items()],512,512,250,'tools',0)
+atlas_color([(n,v,1) for n,v in A3.items()]+[(n,v,.95) for n,v in I3.items() if n not in ('IcHook','IcChair','IcShovel','IcParts','IcUndo','IcAlbum','IcSport','IcCup','IcDomino','IcWheel','IcSwap')],512,512,160,'art',13)
+P3=art3d.props(); atlas_color([(n,v,1) for n,v in P3.items()]+[(n,I3[n],1) for n in ('IcHook','IcChair','IcShovel','IcParts','IcUndo','IcAlbum','IcSport','IcCup','IcDomino','IcWheel','IcSwap')],512,512,150,'art2',14)
+for k,n in enumerate(art3d.ROOMS):
+    a_=art3d.room(n,512,384).astype(np.uint16); ((a_[...,0]>>3)<<11|(a_[...,1]>>2)<<5|a_[...,2]>>3).astype('<u2').tofile(f'/home/claude/port/romfs/room{k+3}.bin')
 
 # alpha atlas: brushes at native-ish resolution, masks come from alpha (splats) or G channel (strokes)
 A=512; amask={}; ar={}
@@ -193,6 +223,9 @@ for i in (0,2,4): addmask(f'BloodSplatterHorizontal{i}',one(f'BloodSplatterHoriz
 addmask('StencilSmallRound',one('StencilSmallRound'),1,'a'); addmask('Droplet',one('Droplet'),1,'a')
 for i in (1,2,3): addmask(f'Puff0{i}',one(f'Puff0{i}'),.8,'a')
 for n in ('SwordStroke','KnifeStroke','KnifeBloodStroke','KnifeStabSmearStroke','JointBreakStroke','RazorStroke','RazorBloodStroke','PaintSmallStroke','PaintMedStroke','PaintRollerStroke','SpongeStroke'): addmask(n,one(n),1 if 'Roller' not in n else .7,'g')
+# gauze: woven threads
+gy,gx=np.mgrid[0:40,0:200]; gz=(.62+.2*np.sin(gx*2*math.pi/3.4)+.2*np.sin(gy*2*math.pi/3.4)+.1*np.random.RandomState(4).rand(40,200))*np.clip(np.minimum(gy+.5,39.5-gy)/1.5,0,1); gz[(gy==5)|(gy==34)]*=.6
+amask['GauzeStroke']=((np.clip(gz,0,1)*255).astype(np.uint8),dict(w=200,h=40,ppu=250,px=.5,py=.5)); ar['GauzeStroke']=(200,40)
 for n in ('BristlesPaint','SmallBristlesPaint','RollerBristlesPaint','SyringeLiquid'): addmask(n,one(n),.8,'a')
 y,x=np.mgrid[0:32,0:32]; r=np.hypot(x-15.5,y-15.5)/15.5
 dummy=lambda w,h,ppu:dict(w=w,h=h,ppu=ppu,px=.5,py=.5)
@@ -332,15 +365,18 @@ snd={'Pistol':('Glock01',.5),'Shotgun':('Shotgun',.6),'AK':('AK47',1),'Impact1':
 'Squish1':('Squish01',1),'Squish2':('Squish02',1),'Squish3':('Squish03',1),'Squish4':('Squish04',1),'Dull1':('DullSquish01',1),'Dull2':('DullSquish02',1),'Dull3':('DullSquish03',1),'Death':('Death',1),
 'Shell1':('Shell01',.6),'Shell2':('Shell02',.6),'Shell3':('Shell03',.6),'ShellSG':('ShotgunShell',1),'StapleGun':('StapleGun',.75),'Staple1':('Staple01',.5),'Staple2':('Staple02',.5),'Hammer1':('Hammer01',.6),'Hammer2':('Hammer02',.6),'Hammer3':('Hammer03',.6),
 'Swing':('Swing',1),'SwordHit':('SwordConcreteImpact02',.7),'SawOn':('ChainsawIdleOn',.8),'SawIdle':('ChainsawIdle',.7),'SawRev':('ChainsawRev',.9),'SawOff':('ChainsawRevOff',.8),'Shave1':('Shave01',1),'Shave2':('Shave02',1),'Spray':('Spray',.8),'Shake1':('SprayCanShake01',.8),'Shake2':('SprayCanShake03',.8),'Click':('SoftClick',1),'Wind':('WindAmbience',.9)}
+import synth as synthS
+SY=synthS.sounds(); SYV={'Explosion':1,'Fire':.8,'Water':.7,'Sizzle':.6,'Zap':.8,'Beep':.45,'Snap':.9,'Magic':.6,'Grunt1':.8,'Grunt2':.8,'Grunt3':.8,'Scream1':.85,'Scream2':.85,'Whimper':.75,'Laugh':.8,'Choke':.8,'Bark':.9,'Growl':.6,'Shatter':.9,'Engine':.7,'DrillL':.7,'DroneL':.4,'Caw':.8,'Splash':.8,'ChainS':.6,'Thunk':1,'Grind':.8,'Bells':.5,'FGrunt1':.8,'FGrunt2':.8,'FScream1':.85,'FScream2':.85}
+snd.update({k:(None,v) for k,v in SYV.items()}); LOOPN=('Wind','SawRev','SawIdle','Spray','Shave1','Shave2')+synthS.LOOPS
 RATE=22050; blob=b''; rows=[]
 for n,(src,vol) in snd.items():
     rate=RATE; extra=[]
     if n=='Wind': rate=11025; extra=['-t','14']
     if n=='SawRev': extra=['-ss','2','-t','3.5']
     if n=='Spray': extra=['-t','2.4']
-    raw=subprocess.run(['ffmpeg','-v','error','-i',f'aud/{src}.wav',*extra,'-ac','1','-ar',str(rate),'-f','s16le','-'],capture_output=True).stdout
+    raw=(SY[n]*30000).astype(np.int16).tobytes() if src is None else subprocess.run(['ffmpeg','-v','error','-i',f'aud/{src}.wav',*extra,'-ac','1','-ar',str(rate),'-f','s16le','-'],capture_output=True).stdout
     a=np.frombuffer(raw,np.int16).astype(np.float32)
-    if n in('Wind','SawRev','SawIdle','Spray','Shave1','Shave2'):   # crossfade for seamless loops
+    if n in LOOPN:   # crossfade for seamless loops
         x=min(len(a)//5,rate//2); w=np.linspace(0,1,x); a[:x]=a[:x]*np.sqrt(w)+a[-x:]*np.sqrt(1-w); a=a[:-x]
     pk=np.abs(a).max(); a=a*min(1,30000/pk) if pk else a
     b=np.clip(a,-32768,32767).astype(np.int16).tobytes(); b=b[:len(b)&~3]; rows.append((n,len(blob),len(b)//2,rate,vol)); blob+=b+b'\0'*(-len(b)%32)

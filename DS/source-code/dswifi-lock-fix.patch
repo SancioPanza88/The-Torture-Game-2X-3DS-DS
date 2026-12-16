@@ -1,0 +1,28 @@
+diff --git a/source/arm9/ntr/multiplayer.c b/source/arm9/ntr/multiplayer.c
+index 9af799c..8ec3ce8 100644
+--- a/source/arm9/ntr/multiplayer.c
++++ b/source/arm9/ntr/multiplayer.c
+@@ -85,7 +85,11 @@ bool Wifi_MultiplayerClientGetMacFromAID(int aid, void *dest_macaddr)
+     while (Spinlock_Acquire(WifiData->clients) != SPINLOCK_OK);
+ 
+     if (aid > WifiData->curMaxClients)
++    {
++        Spinlock_Release(WifiData->clients);
++        leaveCriticalSection(oldIME);
+         return false;
++    }
+ 
+     int index = aid - 1;
+ 
+@@ -117,7 +121,11 @@ bool Wifi_MultiplayerClientMatchesMacAndAID(int aid, const void *macaddr)
+     while (Spinlock_Acquire(WifiData->clients) != SPINLOCK_OK);
+ 
+     if (aid > WifiData->curMaxClients)
++    {
++        Spinlock_Release(WifiData->clients);
++        leaveCriticalSection(oldIME);
+         return false;
++    }
+ 
+     int index = aid - 1;
+ 

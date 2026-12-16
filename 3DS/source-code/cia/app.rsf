@@ -113,6 +113,7 @@ AccessControlInfo:
     OutputDebugString: 61
   ServiceAccessControl:
    - APT:U
+   - cam:u
    - cfg:u
    - csnd:SND
    - dsp::DSP
@@ -121,6 +122,7 @@ AccessControlInfo:
    - gsp::Lcd
    - hid:USER
    - ir:rst
+   - mic:u
    - ndm:u
    - ptm:u
    - ptm:sysm

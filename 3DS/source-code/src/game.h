@@ -2,6 +2,7 @@
 #include "gfx.h"
 #include "audio.h"
 #include "box2d/box2d.h"
+#include "extra.h"
 #define HW 2.0f            // room half size (world units, as in the original: camera height = 3)
 #define HH 1.5f
 #define WALL .1f
@@ -26,7 +27,7 @@ struct Spike{bool used;b2Vec2 p;float ang,f0,f1,t;};extern Spike SP[MAXSPIKE];
 struct Drop{bool used,att;s8 piece;u8 kind;b2Vec2 pos,vel,loc,prev;float z,vz,life,liq,fr,air,lw,sc,afm,ang;u32 c;float r,g,bl,al;};
 struct Bleeder{bool used;s8 piece;b2Vec2 a,b;float life,max,rate,acc,f0,f1,d0,d1,vz0,vz1,lw,minr;};
 struct Casing{bool used;b2Vec2 p,v;float a,w,life;u8 spr;bool snd;};
-struct Puff{bool used;b2Vec2 p,v;float life,max,s0,s1,a,w;u32 c;float r,g,b,al;u8 spr;float grav;};
+struct Puff{bool used,add;b2Vec2 p,v;float life,max,s0,s1,a,w;u32 c;float r,g,b,al;u8 spr;float grav;};
 extern Piece P[MAXP];extern Link K[MAXLINK];extern float health,bpm;extern bool alive,everHurt;extern float stressv;extern b2World*W;extern b2Body*ground;extern int physIt;
 extern int nPieces,nLinks,nDrops;extern float timeNow;extern int statShots,statCuts,statTorn,statKills;
 void worldReset(bool room);void worldStep(float dt);void worldDraw();
@@ -47,9 +48,10 @@ bool hurtVital(b2Vec2 p);u32 bloodCol(float a=1);
 void limbSpray(int pc,b2Vec2 local,int spr0,int n,float s,float rot,int layers);
 void eraseAt(int pc,b2Vec2 local,float s,int layers,int spr);
 // tools
-enum{T_HAND,T_ROPE,T_PISTOL,T_SHOTGUN,T_AK,T_RAZOR,T_KNIFE,T_SCALPEL,T_SAW,T_SWORD,T_SPIKE,T_STAPLE,T_ADRE,T_ANES,T_BRUSHS,T_BRUSH,T_ROLLER,T_SPRAY,T_SPONGE,T_COUNT};
 struct Ptr{bool down,press,rel;b2Vec2 w;float sx,sy;bool mod;};
-extern int tool,colIdx;extern const float PCOL[8][3];
+extern int tool,colIdx;extern const float PCOL[10][3];
 void ropeAdjust(float d);void toolsReset();void toolSelect(int t);void toolStep(const Ptr&p,float dt);void toolDraw();void toolCancel();
 const char*toolName(int t);const char*toolHelp(int t);int toolSpr(int t);
 extern bool IT;
+extern LimbDef LB[17];extern float LPPU[17];  // limbs as they are in this run: the head can be bigger
+void skinCompose(const u16*face);void roomApply(int k);

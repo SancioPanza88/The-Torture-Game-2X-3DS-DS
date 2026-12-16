@@ -44,23 +44,27 @@ ITCM_CODE static void ropeC(PLink&k,Body&a,Body&b){
 ITCM_CODE static void turn(Body&b,s32 d){b.th+=d;s32 r=(s32)(((s64)d*1608)>>16),c=b.c;b.c-=(s32)(((s64)b.s*r)>>24);b.s+=(s32)(((s64)c*r)>>24);}
 // floor, ceiling and side walls against the corners of each piece
 #define B24(q) ((q)<<8)
+extern s32 wallIn,pitXq,pitWq,pitDq;
 ITCM_CODE static void contact(int i,Body&b){
-	const s32 X=B24(WLX),Y0=B24(FLY),Y1=B24(CEY);s32 r=b.rad;bool fl=b.y-r<Y0,ce=b.y+r>Y1,le=b.x-r<-X,ri=b.x+r>X;if(!(fl|ce|le|ri))return;
+	const s32 X=B24(WLX-wallIn),Y0=B24(FLY),Y1=B24(CEY);s32 r=b.rad;bool fl=b.y-r<Y0,ce=b.y+r>Y1,le=b.x-r<-X,ri=b.x+r>X;if(!(fl|ce|le|ri))return;
 	const V*p=CP[i];int n=CN[i];
 	for(int k=0;k<n;k++){s32 rx,ry;rot(b,p[k].x,p[k].y,rx,ry);
 		for(int ax=0;ax<2;ax++){
-			s32 pen,nrm;if(ax==0){s32 y=b.y+ry;if(fl&&y<Y0){pen=Y0-y;nrm=1;}else if(ce&&y>Y1){pen=y-Y1;nrm=-1;}else continue;}else{s32 x=b.x+rx;if(le&&x<-X){pen=-X-x;nrm=1;}else if(ri&&x>X){pen=x-X;nrm=-1;}else continue;}
-			s32 wr=(s32)(((s64)(s32)(b.th-b.pth)*1608)>>16);s32 mvx=b.x-b.px-(s32)(((s64)ry*wr)>>24),mvy=b.y-b.py+(s32)(((s64)rx*wr)>>24);
+			s32 pen,nrm;if(pitDq&&(ax?true:fl)){ // the grave: lower floor between two walls of earth
+				s32 y=b.y+ry,dx=b.x+rx-B24(pitXq),W=B24(pitWq);bool in=ab(b.x-B24(pitXq))<W;if(y<Y0){if(ax==0){if(in&&(ab(dx)<W||ab(dx)-W<Y0-y)){if(y<Y0-B24(pitDq)){pen=Y0-B24(pitDq)-y;nrm=1;goto hitc;}continue;}}else if(in&&ab(dx)>W&&ab(dx)-W<Y0-y){pen=ab(dx)-W;nrm=dx>0?-1:1;goto hitc;}}}
+			if(ax==0){s32 y=b.y+ry;if(fl&&y<Y0){pen=Y0-y;nrm=1;}else if(ce&&y>Y1){pen=y-Y1;nrm=-1;}else continue;}else{s32 x=b.x+rx;if(le&&x<-X){pen=-X-x;nrm=1;}else if(ri&&x>X){pen=x-X;nrm=-1;}else continue;}
+			hitc:s32 wr=(s32)(((s64)(s32)(b.th-b.pth)*1608)>>16);s32 mvx=b.x-b.px-(s32)(((s64)ry*wr)>>24),mvy=b.y-b.py+(s32)(((s64)rx*wr)>>24);
 			s32 vn=ax?-mvx*nrm:-mvy*nrm;if((vn>>4)>b.hit){b.hit=(vn>>4)>32767?32767:vn>>4;b.hitn=k|(ax?(nrm>0?16:32):(nrm>0?0:48));}
 			if(pen>LIMC/2)pen=LIMC/2;s32 a=ax?ry>>8:rx>>8,t=ax?rx>>8:ry>>8;s32 w=b.iM+(s32)(((s64)b.iI*(s32)((u32)(a*a)>>16))>>8);s32 l=hdiv((s64)pen<<16,w);
 			s32 wt=b.iM+(s32)(((s64)b.iI*(s32)((u32)(t*t)>>16))>>8),mt=ax?mvy:mvx;s32 f=hdiv(-((s64)mt<<16),wt),lm=l>>1;f=cl(f,-lm,lm);
 			if(ax)app(b,rx,ry,l*nrm,f);else app(b,rx,ry,f,l*nrm);
 		}}
 }
+int nSubs=NSUB;s32 wallIn,gravQ=714,pitXq,pitWq,pitDq;
 ITCM_CODE void physStep(){
 	for(int k=0;k<MAXK;k++)PK[k].jx=PK[k].jy=0;for(int i=0;i<MAXP;i++)BD[i].hit=0;
-	for(int s=0;s<NSUB;s++){
-		for(int i=0;i<MAXP;i++)if(BD[i].on){Body&b=BD[i];b.vy-=714;b.vx-=b.vx>>11;b.vy-=b.vy>>11;b.w-=b.w>>10;b.vx=cl(b.vx,-440000,440000);b.vy=cl(b.vy,-440000,440000);b.w=cl(b.w,-90000000,90000000);b.px=b.x;b.py=b.y;b.pth=b.th;b.x+=b.vx;b.y+=b.vy;b.th+=b.w;sc(b);}
+	const s32 g0=gravQ;for(int s=0,ns=nSubs;s<ns;s++){
+		for(int i=0;i<MAXP;i++)if(BD[i].on){Body&b=BD[i];b.vy-=g0;b.vx-=b.vx>>11;b.vy-=b.vy>>11;b.w-=b.w>>10;b.vx=cl(b.vx,-440000,440000);b.vy=cl(b.vy,-440000,440000);b.w=cl(b.w,-90000000,90000000);b.px=b.x;b.py=b.y;b.pth=b.th;b.x+=b.vx;b.y+=b.vy;b.th+=b.w;sc(b);}
 		for(int k=0;k<MAXK;k++)if(PK[k].on){PLink&l=PK[k];Body&a=BD[l.a],&b=BD[l.b];
 			if(l.type==LK_ROPE){ropeC(l,a,b);continue;}
 			if(l.type==LK_LIMB||l.type==LK_SPIKE){s32 d=(s32)(a.th-b.th-(u32)l.mid);s32 e=d>l.half?d-l.half:d<-l.half?d+l.half:0;if(e){e=cl(e,-60000000,60000000);s32 ea=(s32)(((s64)e*l.fa)>>16);turn(a,-ea);if(l.b!=MAXP)turn(b,e-ea);}}

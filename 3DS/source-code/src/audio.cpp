@@ -1,5 +1,5 @@
 #include "audio.h"
-static u8*mem;static int mode;static ndspWaveBuf wb[24];static int nextCh;static u64 busyUntil[24];static int loopId[LP_N]={-1,-1,-1,-1};static float loopVol[LP_N];
+static u8*mem;static int mode;static ndspWaveBuf wb[24];static int nextCh;static u64 busyUntil[24];static int loopId[LP_N]={-1,-1,-1,-1,-1,-1,-1};static float loopVol[LP_N];
 bool sndMute;const char*sndBackend="-";
 #define SFXCH 16
 static u32 memN;
@@ -17,9 +17,10 @@ static void play(int ch,int id,float vol,float pitch,float pan,bool loop){
 	else if(mode==2)csndPlaySound(8+ch%22,(loop?SOUND_REPEAT:SOUND_ONE_SHOT)|SOUND_FORMAT_16BIT,(u32)(s.rate*pitch),vol>1?1:vol,pan,mem+s.off,mem+s.off,s.n*2);
 }
 static float rnd1(){return (rand()&0x7fff)/32768.f*2-1;}
-void snd(int id,float vol,float pv,float x){
+void snd(int id,float vol,float pv,float x){sndP(id,vol,pv,x,1);}
+void sndP(int id,float vol,float pv,float x,float pitch){
 	if(!mode||sndMute)return;u64 t=osGetTime();int ch=-1;for(int i=0;i<SFXCH;i++){int c=(nextCh+i)%SFXCH;if(busyUntil[c]<=t){ch=c;break;}}if(ch<0)ch=nextCh;nextCh=(ch+1)%SFXCH;
-	const SoundDef&s=SOUNDS[id];float p=1+rnd1()*pv;busyUntil[ch]=t+(u64)(1000.f*s.n/(s.rate*p));float pan=x*.35f;if(pan>.8f)pan=.8f;if(pan<-.8f)pan=-.8f;
+	const SoundDef&s=SOUNDS[id];float p=(1+rnd1()*pv)*pitch;busyUntil[ch]=t+(u64)(1000.f*s.n/(s.rate*p));float pan=x*.35f;if(pan>.8f)pan=.8f;if(pan<-.8f)pan=-.8f;
 	play(ch,id,s.vol*vol,p,pan,false);
 }
 void sndR(int id,int n,float vol,float pv,float x){snd(id+rand()%n,vol,pv,x);}
