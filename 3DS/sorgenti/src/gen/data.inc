@@ -1,0 +1,36 @@
+#define NLIMB 17
+#define BODY_TEX 256
+#define BODY_PPU 187.50000f
+
+#define NJOINT 16
+
+#define NBREAK 32
+
+#define L_HEAD 10
+#define L_NECK 9
+#define L_CHEST 8
+#define L_WAIST 6
+#define L_ABDOMEN 7
+#define L_FOREARML 1
+#define L_FOREARMR 4
+#define L_BICEPL 2
+#define L_BICEPR 5
+#define L_HANDL 0
+#define L_HANDR 3
+enum {S_Hand,S_Pistol,S_Shotgun,S_AK47,S_Razor,S_Knife,S_Scalpel,S_ChainsawBody,S_ChainsawBar,S_Sword,S_Spike,S_StapleGun,S_StapleGunHandle,S_SyringeBody,S_SyringePlunger,S_PaintBrushSmall,S_PaintBrush,S_PaintRoller,S_Sponge,S_SprayCan,S_Nail01,S_Nail02,S_Nail03,S_ShellCasingsPistol,S_ShellCasingsAK47,S_ShellCasingsShotgun,S_Staple,S_BrainMatter01,S_BrainMatter02,S_BrainMatter03,S_BrainMatter04,S_RopeStart,S_RopeMiddle,S_RopeEnd,S_HealthBarHeart,S_ChainsawChain,S_SplatSmall01,S_SplatTiny01,S_SplatSmall02,S_SplatTiny02,S_SplatSmall03,S_SplatTiny03,S_SplatterSmallSpray01,S_SplatterLargeSpray01,S_SplatterFineSpraySmall01,S_SprayPaintBrushes01,S_SplatterSmallSpray02,S_SplatterLargeSpray02,S_SplatterFineSpraySmall02,S_SprayPaintBrushes02,S_SplatterSmallSpray03,S_SplatterLargeSpray03,S_SplatterFineSpraySmall03,S_SprayPaintBrushes03,S_SplatterSmallSpray04,S_SplatterLargeSpray04,S_SplatterFineSpraySmall04,S_SprayPaintBrushes04,S_SplatterSmallSpray05,S_SplatterLargeSpray05,S_SplatterFineSpraySmall05,S_SprayPaintBrushes05,S_SplatterSmallSpray06,S_SplatterLargeSpray06,S_SplatterFineSpraySmall06,S_SprayPaintBrushes06,S_SplatterMedSpray05,S_SplatterMedSpray06,S_SplatterDirSprayMed01,S_SplatterDirSprayMed02,S_SplatterDirSprayMed03,S_SplatterDirSprayMed04,S_SplatterFineSparse,S_BloodSplatterHorizontal0,S_BloodSplatterHorizontal2,S_BloodSplatterHorizontal4,S_StencilSmallRound,S_Droplet,S_Puff01,S_Puff02,S_Puff03,S_SwordStroke,S_KnifeStroke,S_KnifeBloodStroke,S_KnifeStabSmearStroke,S_JointBreakStroke,S_RazorStroke,S_RazorBloodStroke,S_PaintSmallStroke,S_PaintMedStroke,S_PaintRollerStroke,S_SpongeStroke,S_BristlesPaint,S_SmallBristlesPaint,S_RollerBristlesPaint,S_SyringeLiquid,S_SoftDot,S_Disc,S_Ring,S_White,S_Concrete,S_Line,S_IcHand,S_IcRope,S_IcPistol,S_IcRazor,S_IcKnife,S_IcChainsaw,S_IcSword,S_IcSpike,S_IcStaple,S_IcAdrenaline,S_IcAnesthetic,S_IcBrush,S_IcSpray,S_IcSponge,S_CrossPistol,S_CrossShotgun,S_CrossAK,S_IcCross,S_IcTick,S_IcOutline,S_UWhite,S_Round,S_COUNT};
+
+
+
+#define ROOM_PPU 128.0f
+#define LOGO_W 255
+#define LOGO_H 228
+enum {SND_Pistol,SND_Shotgun,SND_AK,SND_Impact1,SND_Impact2,SND_Impact3,SND_Sharp1,SND_Sharp2,SND_Sharp3,SND_Thud1,SND_Thud2,SND_Thud3,SND_Break1,SND_Break2,SND_Break3,SND_Bone1,SND_Bone2,SND_Bone3,SND_Bone4,SND_Squish1,SND_Squish2,SND_Squish3,SND_Squish4,SND_Dull1,SND_Dull2,SND_Dull3,SND_Death,SND_Shell1,SND_Shell2,SND_Shell3,SND_ShellSG,SND_StapleGun,SND_Staple1,SND_Staple2,SND_Hammer1,SND_Hammer2,SND_Hammer3,SND_Swing,SND_SwordHit,SND_SawOn,SND_SawIdle,SND_SawRev,SND_SawOff,SND_Shave1,SND_Shave2,SND_Spray,SND_Shake1,SND_Shake2,SND_Click,SND_Wind,SND_COUNT};
+
+
+extern const LimbDef LIMBS[NLIMB];
+extern const JointDef JOINTS[NJOINT];
+extern const BreakDef BREAKS[NBREAK];
+extern const SpriteDef SPRITES[S_COUNT];
+extern const GlyphDef FONT0[256];
+extern const GlyphDef FONT1[256];
+extern const SoundDef SOUNDS[SND_COUNT];

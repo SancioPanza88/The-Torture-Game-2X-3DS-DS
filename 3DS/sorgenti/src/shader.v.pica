@@ -1,0 +1,26 @@
+; pos(xy) uv(xy) colour(ubyte4) -> screen
+.fvec projection[4]
+.fvec uvpos
+.constf k(0.0, 1.0, 0.5, 0.00392156862)
+.out outpos position
+.out outclr color
+.out outtc0 texcoord0
+.out outtc1 texcoord1
+.alias inpos v0
+.alias inuv  v1
+.alias inclr v2
+.proc main
+	mov r0.xy, inpos.xy
+	mov r0.zw, k.zy
+	dp4 outpos.x, projection[0], r0
+	dp4 outpos.y, projection[1], r0
+	dp4 outpos.z, projection[2], r0
+	dp4 outpos.w, projection[3], r0
+	mul outclr, k.wwww, inclr
+	mov outtc0, inuv
+	mul r1.xy, uvpos.xy, r0.xy
+	add r1.xy, uvpos.zw, r1.xy
+	mov r1.zw, k.xy
+	mov outtc1, r1
+	end
+.end
